@@ -1,1 +1,132 @@
-[]
+[
+  {
+    "src": "photos/1796116054033-0-decrypt-of-00010001.jpg",
+    "th": "thumbs/1796116054033-0-decrypt-of-00010001.jpg",
+    "w": 720,
+    "h": 1280,
+    "title": "decrypt of 00010001",
+    "sub": "",
+    "tags": [
+      "fpga"
+    ],
+    "event": "",
+    "date": "2026-12-01"
+  },
+  {
+    "src": "photos/1796116057833-1-encrypt-testvec-11100011.jpg",
+    "th": "thumbs/1796116057833-1-encrypt-testvec-11100011.jpg",
+    "w": 720,
+    "h": 1280,
+    "title": "encrypt testvec 11100011",
+    "sub": "",
+    "tags": [
+      "fpga"
+    ],
+    "event": "",
+    "date": "2026-12-01"
+  },
+  {
+    "src": "photos/1796116062207-2-input00010110-decrypt.jpg",
+    "th": "thumbs/1796116062207-2-input00010110-decrypt.jpg",
+    "w": 720,
+    "h": 1280,
+    "title": "input00010110 decrypt",
+    "sub": "",
+    "tags": [
+      "fpga"
+    ],
+    "event": "",
+    "date": "2026-12-01"
+  },
+  {
+    "src": "photos/1796116065848-3-input-as-affineconst0x63-decrypt.jpg",
+    "th": "thumbs/1796116065848-3-input-as-affineconst0x63-decrypt.jpg",
+    "w": 720,
+    "h": 1280,
+    "title": "input as affineconst0x63 decrypt",
+    "sub": "",
+    "tags": [
+      "fpga"
+    ],
+    "event": "",
+    "date": "2026-12-01"
+  },
+  {
+    "src": "photos/1796116069263-4-all-zero-decrypt.jpg",
+    "th": "thumbs/1796116069263-4-all-zero-decrypt.jpg",
+    "w": 720,
+    "h": 1280,
+    "title": "all zero decrypt",
+    "sub": "",
+    "tags": [
+      "fpga"
+    ],
+    "event": "",
+    "date": "2026-12-01"
+  },
+  {
+    "src": "photos/1796116072622-5-all-one-input.jpg",
+    "th": "thumbs/1796116072622-5-all-one-input.jpg",
+    "w": 720,
+    "h": 1280,
+    "title": "all one input",
+    "sub": "",
+    "tags": [
+      "fpga"
+    ],
+    "event": "",
+    "date": "2026-12-01"
+  },
+  {
+    "src": "photos/1796116075964-6-input-such-that-output-zero.jpg",
+    "th": "thumbs/1796116075964-6-input-such-that-output-zero.jpg",
+    "w": 720,
+    "h": 1280,
+    "title": "input such that output zero",
+    "sub": "",
+    "tags": [
+      "fpga"
+    ],
+    "event": "",
+    "date": "2026-12-01"
+  },
+  {
+    "src": "photos/1796116079950-7-unit-input-encryption.jpg",
+    "th": "thumbs/1796116079950-7-unit-input-encryption.jpg",
+    "w": 720,
+    "h": 1280,
+    "title": "Unit input encryption",
+    "sub": "",
+    "tags": [
+      "fpga"
+    ],
+    "event": "",
+    "date": "2026-12-01"
+  },
+  {
+    "src": "photos/1796116083534-8-zero-input-encryption.jpg",
+    "th": "thumbs/1796116083534-8-zero-input-encryption.jpg",
+    "w": 720,
+    "h": 1280,
+    "title": "zero input encryption",
+    "sub": "",
+    "tags": [
+      "fpga"
+    ],
+    "event": "",
+    "date": "2026-12-01"
+  },
+  {
+    "src": "photos/1796116087060-9-whatsapp-image-2026-10-23-at-10-38-41-am.jpg",
+    "th": "thumbs/1796116087060-9-whatsapp-image-2026-10-23-at-10-38-41-am.jpg",
+    "w": 720,
+    "h": 1280,
+    "title": "WhatsApp Image 2026 10 23 at 10.38.41 AM",
+    "sub": "",
+    "tags": [
+      "fpga"
+    ],
+    "event": "",
+    "date": "2026-12-01"
+  }
+]
