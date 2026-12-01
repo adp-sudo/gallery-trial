@@ -15,7 +15,9 @@ body{padding-bottom:90px}
 #bar{display:flex;justify-content:space-between;align-items:center}
 h1{margin:0;font-size:24px;font-weight:700;letter-spacing:-.3px}
 .zoom button{width:36px;height:36px;border:0;border-radius:50%;background:none;color:var(--fg);font-size:22px;cursor:pointer}
-#tags{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:6px;padding-bottom:2px}
+#fr{display:flex;gap:8px;align-items:center;margin-top:6px}
+#tags{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;padding-bottom:2px}
+#ev{flex:none;max-width:150px;appearance:none;-webkit-appearance:none;border:0;border-radius:99px;padding:6px 30px 6px 14px;background-color:var(--chip);color:var(--fg);font:inherit;font-size:14px;cursor:pointer;text-overflow:ellipsis;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 17px) 55%,calc(100% - 12px) 55%;background-size:5px 5px;background-repeat:no-repeat}
 #tags::-webkit-scrollbar{display:none}
 #tags button,.chip{flex:none;border:0;border-radius:99px;padding:6px 13px;background:var(--chip);color:var(--fg);font:inherit;font-size:14px;cursor:pointer;transition:background .25s,color .25s}
 #tags button.on{background:var(--fg);color:var(--bg)}
@@ -50,7 +52,7 @@ h1{margin:0;font-size:24px;font-weight:700;letter-spacing:-.3px}
 <body>
 <div id="top">
   <div id="bar"><h1>Gallery</h1><div class="zoom"><button id="out" aria-label="Zoom out">&minus;</button><button id="in" aria-label="Zoom in">+</button></div></div>
-  <div id="tags"></div>
+  <div id="fr"><select id="ev" hidden aria-label="Event"></select><div id="tags"></div></div>
 </div>
 <div id="bot"></div>
 <div id="grid"></div>
@@ -138,7 +140,9 @@ addEventListener('wheel', e => {
 }, { passive: false });
 
 /* ---------- data ---------- */
-fetch('photos.json?' + Date.now()).then(r => r.ok ? r.json() : []).catch(() => []).then(data => {
+const jget = n => fetch(n + '?' + Date.now()).then(r => r.ok ? r.json() : []).catch(() => []);
+let ev = '';
+Promise.all([jget('photos.json'), jget('events.json')]).then(([data, evs]) => {
   $('empty').hidden = data.length > 0;
   items = data.map((p, i) => {
     const el = document.createElement('div'); el.className = 'it';
@@ -149,13 +153,24 @@ fetch('photos.json?' + Date.now()).then(r => r.ok ? r.json() : []).catch(() => [
     el.append(im); el.onclick = () => openLB(i); grid.append(el);
     return it;
   });
-  buildTags(); setTop(); layout();
+  buildEvents(Array.isArray(evs) ? evs : []); buildTags(); setTop(); layout();
 });
 
-/* ---------- tags ---------- */
+/* ---------- events and tags ---------- */
+function buildEvents(evs) {
+  const used = new Set(items.map(it => it.p.event).filter(Boolean));
+  const names = [...evs.filter(n => used.has(n)), ...[...used].filter(n => !evs.includes(n))];
+  const sel = $('ev'); sel.innerHTML = '';
+  if (!names.length) return;
+  sel.append(new Option('All events', ''));
+  names.forEach(n => sel.append(new Option(n, n)));
+  sel.hidden = false;
+  sel.onchange = () => { ev = sel.value; tag = ''; buildTags(); applyFilter(); setTop(); };
+}
+const inEv = it => !ev || it.p.event === ev;
 function buildTags() {
   const c = {};
-  items.forEach(it => (it.p.tags || []).forEach(t => c[t] = (c[t] || 0) + 1));
+  items.filter(inEv).forEach(it => (it.p.tags || []).forEach(t => c[t] = (c[t] || 0) + 1));
   const ts = Object.keys(c).sort((a, b) => c[b] - c[a] || a.localeCompare(b));
   const box = $('tags'); box.innerHTML = '';
   if (!ts.length) return;
@@ -166,13 +181,13 @@ function buildTags() {
   markTags();
 }
 function markTags() { document.querySelectorAll('#tags button').forEach(b => b.classList.toggle('on', b.dataset.t === tag)); }
-function setTag(t) {
-  tag = t;
-  items.forEach(it => { it.show = !t || (it.p.tags || []).includes(t); it.el.classList.toggle('off', !it.show); });
+function applyFilter() {
+  items.forEach(it => { it.show = inEv(it) && (!tag || (it.p.tags || []).includes(tag)); it.el.classList.toggle('off', !it.show); });
   markTags(); anchor = null; grid.classList.add('anim'); sched();
   scrollTo({ top: 0, behavior: 'smooth' });
   clearTimeout(snapT); snapT = setTimeout(() => grid.classList.remove('anim'), 480);
 }
+function setTag(t) { tag = t; applyFilter(); }
 
 /* ---------- lightbox: shared-element open and close ---------- */
 const lb = $('lb'), fly = $('fly'), big = $('big'), cap = $('cap');
