@@ -49,7 +49,12 @@ button.sm{width:auto;margin:0;padding:6px 10px;font-size:14px}
   </div>
 
   <h2>Events</h2>
-  <div style="display:flex;gap:8px"><input id="evnew" placeholder="New event name" maxlength="60"><button class="sm" id="evadd">Add</button></div>
+  <input id="evnew" placeholder="Event name" maxlength="60">
+  <input id="evtype" placeholder="Type (optional, e.g. Fest)" maxlength="30" style="margin-top:8px">
+  <label for="evdate">Date (optional)</label>
+  <input id="evdate" type="date">
+  <textarea id="evabout" rows="2" maxlength="300" placeholder="A little about the event (optional)" style="margin-top:8px"></textarea>
+  <button id="evadd">Add event</button>
   <div id="evlist"></div>
 
   <h2>Add photos</h2>
@@ -203,7 +208,10 @@ async function run(msg, fn) {
   catch (e) { say(e.message, true); }
 }
 
-const allEvents = () => [...new Set([...events, ...photos.map(p => p.event).filter(Boolean)])];
+const normEv = l => l.map(e => typeof e === 'string' ? { name: e } : e).filter(e => e && e.name);
+const allEvents = () => [...new Set([...events.map(e => e.name), ...photos.map(p => p.event).filter(Boolean)])];
+const clean = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v));
+const fmtD = d => { const t = new Date(d + 'T00:00:00'); return isNaN(t) ? d : t.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); };
 function evSelect(val) {
   const sel = el('select');
   sel.append(new Option('No event', ''));
@@ -216,41 +224,61 @@ function renderEvSel() {
   allEvents().forEach(e => sel.append(new Option(e, e)));
   sel.value = v;
 }
+function editEvent(m, row) {
+  row.className = 'row edit'; row.innerHTML = '';
+  const h = el('b', m.name); h.style.display = 'block'; h.style.marginBottom = '8px';
+  const ty = el('input'); ty.value = m.type || ''; ty.placeholder = 'Type, e.g. Fest'; ty.maxLength = 30;
+  const dt = el('input'); dt.type = 'date'; dt.value = m.date || '';
+  const ab = el('textarea'); ab.rows = 2; ab.maxLength = 300; ab.value = m.about || ''; ab.placeholder = 'A little about the event';
+  const acts = el('div', null, 'acts'), sv = el('button', 'Save', 'sm'), cn = el('button', 'Cancel', 'sm');
+  cn.onclick = renderEvents;
+  sv.onclick = () => run('Saving...', () => mutJ('events.json', l => {
+    const n = normEv(l), o = clean({ name: m.name, type: ty.value.trim(), date: dt.value, about: ab.value.trim() });
+    return n.some(x => x.name === m.name) ? n.map(x => x.name === m.name ? o : x) : [...n, o];
+  }, 'Edit event ' + m.name));
+  acts.append(sv, cn); row.append(h, ty, dt, ab, acts);
+}
 function renderEvents() {
   const box = $('evlist'); box.innerHTML = '';
   const c = {}; photos.forEach(p => { if (p.event) c[p.event] = (c[p.event] || 0) + 1; });
   const list = allEvents();
   if (!list.length) { box.textContent = 'No events yet.'; return; }
   list.forEach(n => {
+    const m = events.find(e => e.name === n) || { name: n };
     const row = el('div', null, 'row'), tx = el('div', null, 'tx'), k = c[n] || 0;
-    tx.append(el('b', n), el('span', k + (k === 1 ? ' photo' : ' photos')));
-    const rn = el('button', 'Rename', 'sm'), rm = el('button', 'Remove', 'sm');
+    tx.append(el('b', n), el('span', [k + (k === 1 ? ' photo' : ' photos'), m.type, m.date && fmtD(m.date)].filter(Boolean).join(' \u00b7 ')));
+    const ed = el('button', 'Edit', 'sm'), rn = el('button', 'Rename', 'sm'), rm = el('button', 'Remove', 'sm');
+    ed.onclick = () => editEvent(m, row);
     rn.onclick = async () => {
       const v = (prompt('Rename event "' + n + '" to:', n) || '').trim();
       if (!v || v === n) return;
       await run('Renaming...', async () => {
-        await mutJ('events.json', l => [...new Set([...l.filter(x => x !== n), v])], 'Rename event ' + n);
+        await mutJ('events.json', l => { const x = normEv(l); const old = x.find(e => e.name === n) || {}; return [...x.filter(e => e.name !== n && e.name !== v), { ...old, name: v }]; }, 'Rename event ' + n);
         await mutate(l => l.map(p => p.event === n ? { ...p, event: v } : p), 'Rename event ' + n);
       });
     };
     rm.onclick = async () => {
       if (!confirm('Remove event "' + n + '"? Its photos stay in the gallery, just without an event.')) return;
       await run('Removing...', async () => {
-        await mutJ('events.json', l => l.filter(x => x !== n), 'Remove event ' + n);
+        await mutJ('events.json', l => normEv(l).filter(e => e.name !== n), 'Remove event ' + n);
         await mutate(l => l.map(p => p.event === n ? { ...p, event: '' } : p), 'Remove event ' + n);
       });
     };
-    row.append(tx, rn, rm); box.append(row);
+    row.append(tx, ed, rn, rm); box.append(row);
   });
 }
 $('evadd').onclick = () => {
   const n = $('evnew').value.trim();
   if (!n) return say('Type an event name.', true);
-  run('Adding event...', async () => { await mutJ('events.json', l => l.includes(n) ? l : [...l, n], 'Add event ' + n); $('evnew').value = ''; });
+  const o = clean({ name: n, type: $('evtype').value.trim(), date: $('evdate').value, about: $('evabout').value.trim() });
+  run('Adding event...', async () => {
+    await mutJ('events.json', l => { const x = normEv(l); return x.some(e => e.name === n) ? x.map(e => e.name === n ? { ...e, ...o } : e) : [...x, o]; }, 'Add event ' + n);
+    ['evnew', 'evtype', 'evdate', 'evabout'].forEach(id => { $(id).value = ''; });
+  });
 };
 
 async function refresh() {
-  try { photos = (await readJ('photos.json')).list; events = (await readJ('events.json')).list; } catch (e) { return say(e.message, true); }
+  try { photos = (await readJ('photos.json')).list; events = normEv((await readJ('events.json')).list); } catch (e) { return say(e.message, true); }
   renderPick(); renderTagMgr(); renderList(); renderEvents(); renderEvSel();
 }
 

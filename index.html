@@ -46,6 +46,31 @@ h1{margin:0;font-size:24px;font-weight:700;letter-spacing:-.3px}
 #cap span{display:block;color:var(--mute);font-size:14px;margin-top:2px}
 #ct{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:10px}
 #ct .chip{pointer-events:auto;padding:4px 11px;font-size:13px}
+
+.ep{position:relative;flex:none;overflow:hidden;border-radius:12px;cursor:pointer;transform-origin:0 0;background:var(--chip);transition:transform .5s var(--ease),opacity .3s}
+.ep.mn{border-radius:16px;cursor:default}
+.ep img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;user-select:none}
+#evv{display:none;position:absolute;inset:0;overflow-y:auto;flex-direction:column;gap:16px;padding:calc(env(safe-area-inset-top,0px) + 64px) 16px calc(env(safe-area-inset-bottom,0px) + 24px)}
+.ev #evv{display:flex}
+#evtop{display:flex;flex-direction:column;gap:16px;align-items:flex-start;position:relative;z-index:2}
+#evmain{flex:none;display:flex}
+#evinfo{min-width:0;flex:1;opacity:0;transition:opacity .35s}
+.on #evinfo{opacity:1;transition-delay:.2s}
+#evstrip{display:flex;flex-wrap:wrap;gap:10px;position:relative;z-index:1;opacity:0;transition:opacity .35s}
+.on #evstrip{opacity:1;transition-delay:.25s}
+#evt{margin:0;font-size:clamp(26px,4vw,38px);font-weight:700;letter-spacing:-.4px;line-height:1.1}
+#evm{margin-top:10px;color:var(--mute);font-size:15px}
+#eva{margin:10px 0 0;font-size:15px;max-width:46ch}
+#evcap{margin-top:14px;transition:opacity .16s}
+#evcap.dim{opacity:0}
+#evc{font-style:italic;font-size:16px}
+#evs{color:var(--mute);font-size:14px;margin-top:2px}
+#evtg{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#evtg .chip{padding:4px 11px;font-size:13px}
+#evn{margin-top:14px;color:var(--mute);font-size:13px}
+.lnk{border:0;background:none;color:var(--fg);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:0;margin-left:8px}
+#eva:empty,#evm:empty,#evc:empty,#evs:empty,#evtg:empty,#evstrip:empty{display:none}
+@media(min-width:820px){#evv{padding:calc(env(safe-area-inset-top,0px) + 70px) 56px 28px;justify-content:center}#evtop{flex-direction:row;align-items:center;gap:44px}}
 </style>
 </head>
 <body>
@@ -60,6 +85,19 @@ h1{margin:0;font-size:24px;font-weight:700;letter-spacing:-.3px}
 <div id="lb">
   <div id="bg"></div>
   <div id="fly"><img id="big" alt=""></div>
+  <div id="evv">
+    <div id="evtop">
+      <div id="evmain"></div>
+      <div id="evinfo">
+        <h2 id="evt"></h2>
+        <div id="evm"></div>
+        <p id="eva"></p>
+        <div id="evcap"><div id="evc"></div><div id="evs"></div><div id="evtg"></div></div>
+        <div id="evn"><span id="evnt"></span><button class="lnk" id="evall">View all in the grid</button></div>
+      </div>
+    </div>
+    <div id="evstrip"></div>
+  </div>
   <div id="ui"><button id="prev">&lsaquo; Prev</button><button id="close">Done</button><button id="next">Next &rsaquo;</button></div>
   <div id="cap"><b id="t"></b><span id="s"></span><div id="ct"></div></div>
 </div>
@@ -205,7 +243,9 @@ Promise.all([jget('photos.json'), jget('events.json')]).then(([data, evs]) => {
     el.append(im); el.onclick = () => openLB(i); grid.append(el);
     return it;
   });
-  buildEvents(Array.isArray(evs) ? evs : []); buildTags(); setTop(); layout();
+  const evl = (Array.isArray(evs) ? evs : []).map(e => typeof e === 'string' ? { name: e } : e).filter(e => e && e.name);
+  evl.forEach(e => { evMeta[e.name] = e; });
+  buildEvents(evl.map(e => e.name)); buildTags(); setTop(); layout();
 });
 
 /* ---------- events and tags ---------- */
@@ -267,7 +307,7 @@ function loadFull(it) {
 }
 function apply() { big.style.transform = `translate(${x}px,${y}px) scale(${s})`; cap.classList.toggle('hide', s > 1.05); }
 
-function openLB(i) {
+function openPlain(i) {
   cur = i; const it = items[i], r = it.el.getBoundingClientRect();
   fillCap(it); fit(it); big.src = it.im.currentSrc || it.im.src; loadFull(it);
   s = 1; x = y = 0; apply();
@@ -276,7 +316,7 @@ function openLB(i) {
   fly.style.transition = ''; fly.style.transform = 'translate(0,0) scale(1)';
   it.el.classList.add('lift'); cap.classList.add('show');
 }
-function closeLB(fade) {
+function closePlain(fade) {
   const it = items[cur], r = it.el.getBoundingClientRect();
   s = 1; x = y = 0; big.classList.add('anim'); apply();
   if (!fade && it.show && r.bottom > 60 && r.top < innerHeight - 40) fly.style.transform = place(r);
@@ -284,7 +324,7 @@ function closeLB(fade) {
   lb.classList.remove('on'); cap.classList.remove('show');
   setTimeout(() => { if (!lbOn()) { it.el.classList.remove('lift'); big.classList.remove('anim'); } }, 460);
 }
-function go(d) {
+function goPlain(d) {
   let n = cur;
   do { n = (n + d + items.length) % items.length; } while (!items[n].show && n !== cur);
   if (n === cur) return;
@@ -365,6 +405,125 @@ lb.addEventListener('wheel', e => {
   x = px - (px - x) * k; y = py - (py - y) * k; s = ns;
   if (s === 1) x = y = 0; apply();
 }, { passive: false });
+
+/* ---------- event view: main photo, a little about the event, the other photos from it ---------- */
+const evv = $('evv'), evmain = $('evmain'), evstrip = $('evstrip');
+const evMeta = {};
+let evMode = false, evName = '', evList = [], evStrip = [], evT = 0;
+const fmtDate = d => { if (!d) return ''; const t = new Date(d + 'T00:00:00'); return isNaN(t) ? '' : t.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); };
+
+function mkEp(it) {
+  if (it.ep) return it.ep;
+  const ep = document.createElement('div'); ep.className = 'ep';
+  const im = new Image(); im.alt = it.p.title || ''; im.draggable = false; im.src = it.im.currentSrc || it.im.src;
+  ep.append(im); ep.onclick = () => { if (items[cur] !== it) swapMain(it); };
+  it.ep = ep; it.epi = im; return ep;
+}
+function upgrade(it) {
+  const p = it.p; if (!p.th || p.th === p.src || it.full) return;
+  const f = new Image(); f.onload = () => { it.full = true; it.epi.src = f.src; }; f.src = p.src;
+}
+function sizeEp(it, main) {
+  const wide = innerWidth >= 820, pad = wide ? 56 : 16, cw = innerWidth - 2 * pad;
+  const maxW = wide ? cw * 0.6 : cw, maxH = wide ? innerHeight - 220 : innerHeight * 0.4, th = wide ? 92 : 68;
+  const st = it.ep.style;
+  if (main) { const w = Math.min(maxW, maxH * it.a); st.width = w + 'px'; st.height = (w / it.a) + 'px'; }
+  else { st.width = (th * it.a) + 'px'; st.height = th + 'px'; }
+  it.ep.classList.toggle('mn', main);
+}
+function renderEv() {
+  const m = items[cur];
+  evmain.innerHTML = ''; evstrip.innerHTML = '';
+  sizeEp(m, true); evmain.append(m.ep);
+  evStrip.forEach(it => { sizeEp(it, false); evstrip.append(it.ep); });
+}
+function fillEv(it) {
+  const m = evMeta[evName] || {}, p = it.p, n = evList.length;
+  $('evt').textContent = evName;
+  $('evm').textContent = [m.type, fmtDate(m.date)].filter(Boolean).join(', ');
+  $('eva').textContent = m.about || '';
+  $('evc').textContent = p.title || '';
+  $('evs').textContent = p.sub || '';
+  const tg = $('evtg'); tg.innerHTML = '';
+  (p.tags || []).forEach(t => {
+    const b = document.createElement('button'); b.className = 'chip'; b.textContent = '#' + t;
+    b.onclick = () => { closeLB(true); setTag(t); }; tg.append(b);
+  });
+  $('evnt').textContent = n + (n === 1 ? ' photo' : ' photos') + ' from this event';
+  $('evall').hidden = ev === evName || $('ev').hidden;
+}
+$('evall').onclick = () => { const name = evName; closeLB(true); ev = name; $('ev').value = name; tag = ''; buildTags(); applyFilter(); setTop(); };
+
+function openEv(i) {
+  const it = items[i], r = it.el.getBoundingClientRect();
+  clearTimeout(evT);
+  cur = i; evName = it.p.event; evMode = true;
+  evList = items.filter(x => x.p.event === evName);
+  evStrip = evList.filter(x => x !== it);
+  evList.forEach(mkEp);
+  fly.style.display = 'none';
+  lb.classList.add('ev');
+  renderEv(); fillEv(it); upgrade(it);
+  const ep = it.ep, r1 = ep.getBoundingClientRect();
+  ep.style.transition = 'none';
+  ep.style.transform = `translate(${r.left - r1.left}px,${r.top - r1.top}px) scale(${r.width / r1.width},${r.height / r1.height})`;
+  evv.offsetWidth;
+  ep.style.transition = ''; ep.style.transform = '';
+  lb.classList.add('on');
+  it.el.classList.add('lift');
+}
+
+/* clicking another photo of the event: it takes the main spot, the old main goes into its place in the row */
+function swapMain(it) {
+  if (items[cur] === it || evStrip.indexOf(it) < 0) return;
+  const els = evList.map(x => x.ep), before = new Map();
+  els.forEach(e => { before.set(e, e.getBoundingClientRect()); e.style.transition = 'none'; e.style.transform = ''; });
+  const old = items[cur], k = evStrip.indexOf(it);
+  evStrip[k] = old;
+  old.el.classList.remove('lift'); cur = items.indexOf(it); it.el.classList.add('lift');
+  renderEv(); upgrade(it);
+  const run = [];
+  els.forEach(e => {
+    const r0 = before.get(e), r1 = e.getBoundingClientRect();
+    if (!r1.width || !r1.height) return;
+    const dx = r0.left - r1.left, dy = r0.top - r1.top, sx = r0.width / r1.width, sy = r0.height / r1.height;
+    if (Math.abs(dx) + Math.abs(dy) < 1 && Math.abs(sx - 1) < .01) return;
+    e.style.transform = `translate(${dx}px,${dy}px) scale(${sx},${sy})`; run.push(e);
+  });
+  evv.offsetWidth;
+  els.forEach(e => { e.style.transition = ''; e.style.transform = ''; });
+  const box = $('evcap'); box.classList.add('dim');
+  setTimeout(() => { fillEv(it); box.classList.remove('dim'); }, 160);
+}
+
+function closeEv(fade) {
+  const it = items[cur], ep = it.ep, r = it.el.getBoundingClientRect();
+  const vis = !fade && it.show && r.bottom > 60 && r.top < innerHeight - 40;
+  if (vis) {
+    const r0 = ep.getBoundingClientRect();
+    ep.style.transform = `translate(${r.left - r0.left}px,${r.top - r0.top}px) scale(${r.width / r0.width},${r.height / r0.height})`;
+  } else ep.style.opacity = 0;
+  lb.classList.remove('on');
+  clearTimeout(evT); evT = setTimeout(() => { if (!lbOn()) endEv(); }, 480);
+}
+function endEv() {
+  clearTimeout(evT);
+  if (!evMode) return;
+  evList.forEach(x => { x.el.classList.remove('lift'); if (x.ep) x.ep.style.cssText = ''; });
+  evmain.innerHTML = ''; evstrip.innerHTML = '';
+  lb.classList.remove('ev'); evMode = false; fly.style.display = '';
+}
+function goEv(d) {
+  const k = evList.indexOf(items[cur]);
+  swapMain(evList[(k + d + evList.length) % evList.length]);
+}
+
+/* one entry point for each action, picks the event view or the plain viewer */
+function openLB(i) { if (evMode && !lbOn()) endEv(); if (items[i].p.event) openEv(i); else openPlain(i); }
+function closeLB(fade) { if (evMode) closeEv(fade); else closePlain(fade); }
+function go(d) { if (evMode) goEv(d); else goPlain(d); }
+evv.onclick = e => { if (e.target === evv || e.target.id === 'evtop') closeLB(); };
+addEventListener('resize', () => { if (evMode && lbOn()) renderEv(); });
 </script>
 </body>
 </html>
